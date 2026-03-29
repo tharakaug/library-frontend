@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Library Management System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+
+  header {
+    background: #1a3c6e;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  header h1 { font-size: 1.4rem; font-weight: 600; }
+  header span { font-size: 0.85rem; opacity: 0.75; margin-left: auto; }
+
+  nav {
+    background: #fff;
+    border-bottom: 2px solid #e0e4ea;
+    display: flex;
+    padding: 0 32px;
+  }
+  nav button {
+    padding: 14px 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: #555;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+  nav button:hover { color: #1a3c6e; }
+  nav button.active { color: #1a3c6e; font-weight: 600; border-bottom-color: #1a3c6e; }
+
+  .container { max-width: 1100px; margin: 28px auto; padding: 0 20px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.1rem; color: #1a3c6e; margin-bottom: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  label { display: block; font-size: 0.82rem; font-weight: 600; color: #555; margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid #d0d5dd;
+    border-radius: 7px; font-size: 0.9rem; outline: none;
+    transition: border 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #1a3c6e; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .btn {
+    padding: 9px 20px; border: none; border-radius: 7px;
+    cursor: pointer; font-size: 0.88rem; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-primary { background: #1a3c6e; color: white; }
+  .btn-primary:hover { background: #153060; }
+  .btn-danger  { background: #dc3545; color: white; }
+  .btn-danger:hover  { background: #b02a37; }
+  .btn-success { background: #198754; color: white; }
+  .btn-success:hover { background: #146c43; }
+  .btn-sm { padding: 5px 12px; font-size: 0.8rem; }
+
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th { background: #f5f7fa; text-align: left; padding: 10px 14px; font-weight: 600; color: #444; border-bottom: 2px solid #e5e7eb; }
+  td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  tr:hover td { background: #fafbff; }
+
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 12px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+  .badge-green  { background: #d1fae5; color: #065f46; }
+  .badge-red    { background: #fee2e2; color: #991b1b; }
+  .badge-blue   { background: #dbeafe; color: #1e40af; }
+  .badge-amber  { background: #fef3c7; color: #92400e; }
+
+  .stars { color: #f59e0b; font-size: 1rem; }
+
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
+    font-size: 0.88rem; font-weight: 500;
+  }
+  .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+  .alert-error   { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+  .search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+  .search-bar input { flex: 1; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat { background: #fff; border-radius: 10px; padding: 20px 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); text-align: center; }
+  .stat .num { font-size: 2rem; font-weight: 700; color: #1a3c6e; }
+  .stat .lbl { font-size: 0.82rem; color: #888; margin-top: 4px; }
+
+  #toast {
+    position: fixed; bottom: 28px; right: 28px; padding: 12px 20px;
+    border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+    color: white; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s; z-index: 9999;
+  }
+  #toast.show { opacity: 1; }
+  #toast.ok  { background: #198754; }
+  #toast.err { background: #dc3545; }
+
+  .file-preview img { max-width: 120px; max-height: 120px; border-radius: 8px; object-fit: cover; border: 1px solid #e5e7eb; }
+  .file-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .file-item { text-align: center; }
+  .file-item p { font-size: 0.75rem; color: #666; margin-top: 4px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+  <h1>Library Management System</h1>
+  <span id="gateway-url">Gateway: loading...</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('dashboard')">Dashboard</button>
+  <button onclick="showTab('books')">Books</button>
+  <button onclick="showTab('reviews')">Reviews</button>
+  <button onclick="showTab('files')">Book Covers</button>
+</nav>
+
+<div class="container">
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div class="stat-row">
+      <div class="stat"><div class="num" id="stat-books">—</div><div class="lbl">Total Books</div></div>
+      <div class="stat"><div class="num" id="stat-reviews">—</div><div class="lbl">Total Reviews</div></div>
+      <div class="stat"><div class="num" id="stat-files">—</div><div class="lbl">Uploaded Covers</div></div>
+    </div>
+    <div class="card">
+      <h2>Service Health</h2>
+      <table>
+        <thead><tr><th>Service</th><th>Endpoint</th><th>Status</th></tr></thead>
+        <tbody id="health-table"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Recent Books</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Genre</th><th>Available</th></tr></thead>
+        <tbody id="recent-books"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BOOKS -->
+  <div id="tab-books" class="section">
+    <div class="card">
+      <h2>Add New Book</h2>
+      <div class="form-grid">
+        <div><label>Title *</label><input id="b-title" placeholder="e.g. The Great Gatsby"/></div>
+        <div><label>Author *</label><input id="b-author" placeholder="e.g. F. Scott Fitzgerald"/></div>
+        <div><label>ISBN</label><input id="b-isbn" placeholder="e.g. 978-3-16-148410-0"/></div>
+        <div><label>Genre</label>
+          <select id="b-genre">
+            <option value="">— Select Genre —</option>
+            <option>Fiction</option><option>Non-Fiction</option><option>Science</option>
+            <option>History</option><option>Technology</option><option>Biography</option>
+            <option>Fantasy</option><option>Mystery</option><option>Romance</option>
+          </select>
+        </div>
+        <div><label>Published Year *</label><input id="b-year" type="number" placeholder="e.g. 2023"/></div>
+        <div><label>Available</label>
+          <select id="b-available"><option value="true">Yes</option><option value="false">No</option></select>
+        </div>
+        <div style="grid-column:1/-1"><label>Description</label><textarea id="b-desc" placeholder="Short description..."></textarea></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="createBook()">Add Book</button>
+        <button class="btn btn-success" onclick="clearBookForm()">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>All Books</h2>
+      <div class="search-bar">
+        <input id="search-books" placeholder="Search by title or author..." oninput="filterBooks()"/>
+        <button class="btn btn-primary btn-sm" onclick="loadBooks()">Refresh</button>
+      </div>
+      <div id="books-alert"></div>
+      <table>
+        <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Genre</th><th>Year</th><th>Available</th><th>Actions</th></tr></thead>
+        <tbody id="books-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REVIEWS -->
+  <div id="tab-reviews" class="section">
+    <div class="card">
+      <h2>Add Review</h2>
+      <div class="form-grid">
+        <div><label>Book ID *</label><input id="r-bookid" type="number" placeholder="Enter Book ID"/></div>
+        <div><label>Reviewer Name *</label><input id="r-name" placeholder="Your name"/></div>
+        <div><label>Rating (1–5) *</label>
+          <select id="r-rating">
+            <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+            <option value="4">⭐⭐⭐⭐ (4)</option>
+            <option value="3">⭐⭐⭐ (3)</option>
+            <option value="2">⭐⭐ (2)</option>
+            <option value="1">⭐ (1)</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1"><label>Comment *</label><textarea id="r-comment" placeholder="Write your review..."></textarea></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="createReview()">Submit Review</button>
+        <button class="btn btn-success btn-sm" onclick="clearReviewForm()">Clear</button>
+        <span style="margin-left:auto; font-size:0.82rem; color:#888">— or load reviews by book:</span>
+        <input id="r-search-bookid" type="number" placeholder="Book ID" style="width:100px"/>
+        <button class="btn btn-primary btn-sm" onclick="loadReviewsByBook()">Load</button>
+        <button class="btn btn-primary btn-sm" onclick="loadAllReviews()">All Reviews</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Reviews</h2>
+      <div id="reviews-alert"></div>
+      <table>
+        <thead><tr><th>ID</th><th>Book ID</th><th>Reviewer</th><th>Rating</th><th>Comment</th><th>Actions</th></tr></thead>
+        <tbody id="reviews-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- FILES -->
+  <div id="tab-files" class="section">
+    <div class="card">
+      <h2>Upload Book Cover to GCS</h2>
+      <div class="form-grid">
+        <div><label>Book ID *</label><input id="f-bookid" type="number" placeholder="Enter Book ID"/></div>
+        <div><label>Image File *</label><input id="f-file" type="file" accept="image/*"/></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="uploadFile()">Upload to Cloud Storage</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Uploaded Covers</h2>
+      <div class="search-bar">
+        <input id="f-search-bookid" type="number" placeholder="Filter by Book ID"/>
+        <button class="btn btn-primary btn-sm" onclick="loadFilesByBook()">Filter</button>
+        <button class="btn btn-success btn-sm" onclick="loadAllFiles()">All Files</button>
+      </div>
+      <div id="files-alert"></div>
+      <table>
+        <thead><tr><th>ID</th><th>Book ID</th><th>File Name</th><th>Size</th><th>Preview</th><th>Actions</th></tr></thead>
+        <tbody id="files-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<!--<script>-->
+<!--// ============================================================-->
+<!--// CONFIG — update GATEWAY_URL to your deployed GCP gateway IP-->
+<!--// ============================================================-->
+<!--const GATEWAY_URL = 'http://localhost:8080';-->
+<!--const API_URL = 'http://localhost:8080';-->
+<!--const BOOK_URL = 'http://localhost:8081';-->
+<!--const REVIEW_URL = 'http://localhost:8082';-->
+<!--const FILE_URL = 'http://localhost:8083';-->
+
+<!--document.getElementById('gateway-url').textContent = 'Gateway: ' + GATEWAY_URL;-->
+
+<!--// &#45;&#45;&#45;&#45; helpers -&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--async function api(method, path, body = null, isForm = false) {-->
+<!--  const opts = { method, headers: {} };-->
+<!--  if (body && !isForm) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }-->
+<!--  if (body && isForm)  { opts.body = body; }-->
+<!--  const res = await fetch(GATEWAY_URL + path, opts);-->
+<!--  if (!res.ok) throw new Error(`HTTP ${res.status}`);-->
+<!--  if (res.status === 204) return null;-->
+<!--  return res.json();-->
+<!--}-->
+
+<!--function toast(msg, ok = true) {-->
+<!--  const t = document.getElementById('toast');-->
+<!--  t.textContent = msg;-->
+<!--  t.className = 'show ' + (ok ? 'ok' : 'err');-->
+<!--  setTimeout(() => t.className = '', 2800);-->
+<!--}-->
+
+<!--function stars(n) {-->
+<!--  return '★'.repeat(n) + '☆'.repeat(5 - n);-->
+<!--}-->
+
+<!--function formatSize(bytes) {-->
+<!--  if (bytes < 1024) return bytes + ' B';-->
+<!--  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';-->
+<!--  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45; nav -&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--function showTab(tab) {-->
+<!--  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));-->
+<!--  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));-->
+<!--  document.getElementById('tab-' + tab).classList.add('active');-->
+<!--  event.target.classList.add('active');-->
+<!--  if (tab === 'dashboard') loadDashboard();-->
+<!--  if (tab === 'books')     loadBooks();-->
+<!--  if (tab === 'reviews')   loadAllReviews();-->
+<!--  if (tab === 'files')     loadAllFiles();-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45; DASHBOARD -&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--let allBooksCache = [];-->
+
+<!--async function loadDashboard() {-->
+<!--  const services = [-->
+<!--    { name: 'Book Service',   path: '/api/books/health' },-->
+<!--    { name: 'Review Service', path: '/api/reviews/health' },-->
+<!--    { name: 'File Service',   path: '/api/files/health' },-->
+<!--  ];-->
+<!--  const tbody = document.getElementById('health-table');-->
+<!--  tbody.innerHTML = '';-->
+<!--  for (const s of services) {-->
+<!--    const tr = document.createElement('tr');-->
+<!--    try {-->
+<!--      await fetch(GATEWAY_URL + s.path);-->
+<!--      tr.innerHTML = `<td>${s.name}</td><td><code>${GATEWAY_URL}${s.path}</code></td><td><span class="badge badge-green">UP</span></td>`;-->
+<!--    } catch {-->
+<!--      tr.innerHTML = `<td>${s.name}</td><td><code>${GATEWAY_URL}${s.path}</code></td><td><span class="badge badge-red">DOWN</span></td>`;-->
+<!--    }-->
+<!--    tbody.appendChild(tr);-->
+<!--  }-->
+
+<!--  try {-->
+<!--    const books = await api('GET', '/api/books');-->
+<!--    allBooksCache = books;-->
+<!--    document.getElementById('stat-books').textContent = books.length;-->
+<!--    const tbody2 = document.getElementById('recent-books');-->
+<!--    tbody2.innerHTML = '';-->
+<!--    books.slice(-5).reverse().forEach(b => {-->
+<!--      const tr = document.createElement('tr');-->
+<!--      tr.innerHTML = `<td>${b.id}</td><td>${b.title}</td><td>${b.author}</td>-->
+<!--        <td>${b.genre || '—'}</td>-->
+<!--        <td><span class="badge ${b.available ? 'badge-green' : 'badge-red'}">${b.available ? 'Yes' : 'No'}</span></td>`;-->
+<!--      tbody2.appendChild(tr);-->
+<!--    });-->
+<!--  } catch { document.getElementById('stat-books').textContent = 'err'; }-->
+
+<!--  try {-->
+<!--    const reviews = await api('GET', '/api/reviews');-->
+<!--    document.getElementById('stat-reviews').textContent = reviews.length;-->
+<!--  } catch { document.getElementById('stat-reviews').textContent = 'err'; }-->
+
+<!--  try {-->
+<!--    const files = await api('GET', '/api/files');-->
+<!--    document.getElementById('stat-files').textContent = files.length;-->
+<!--  } catch { document.getElementById('stat-files').textContent = 'err'; }-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45; BOOKS -&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--let allBooks = [];-->
+
+<!--async function loadBooks() {-->
+<!--  try {-->
+<!--    allBooks = await api('GET', '/api/books');-->
+<!--    renderBooks(allBooks);-->
+<!--  } catch (e) { toast('Failed to load books', false); }-->
+<!--}-->
+
+<!--function renderBooks(books) {-->
+<!--  const tbody = document.getElementById('books-table');-->
+<!--  tbody.innerHTML = '';-->
+<!--  if (!books.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">No books found</td></tr>'; return; }-->
+<!--  books.forEach(b => {-->
+<!--    const tr = document.createElement('tr');-->
+<!--    tr.innerHTML = `-->
+<!--      <td>${b.id}</td>-->
+<!--      <td><strong>${b.title}</strong></td>-->
+<!--      <td>${b.author}</td>-->
+<!--      <td>${b.genre ? `<span class="badge badge-blue">${b.genre}</span>` : '—'}</td>-->
+<!--      <td>${b.publishedYear}</td>-->
+<!--      <td><span class="badge ${b.available ? 'badge-green' : 'badge-red'}">${b.available ? 'Yes' : 'No'}</span></td>-->
+<!--      <td>-->
+<!--        <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id})">Delete</button>-->
+<!--        <button class="btn btn-sm" style="background:#e0e7ff;color:#3730a3" onclick="toggleAvailable(${b.id}, ${b.available})">Toggle</button>-->
+<!--      </td>`;-->
+<!--    tbody.appendChild(tr);-->
+<!--  });-->
+<!--}-->
+
+<!--function filterBooks() {-->
+<!--  const q = document.getElementById('search-books').value.toLowerCase();-->
+<!--  const filtered = allBooks.filter(b =>-->
+<!--    b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)-->
+<!--  );-->
+<!--  renderBooks(filtered);-->
+<!--}-->
+
+<!--async function createBook() {-->
+<!--  const title = document.getElementById('b-title').value.trim();-->
+<!--  const author = document.getElementById('b-author').value.trim();-->
+<!--  const year = document.getElementById('b-year').value.trim();-->
+<!--  if (!title || !author || !year) { toast('Title, Author, Year are required', false); return; }-->
+<!--  try {-->
+<!--    await api('POST', '/api/books', {-->
+<!--      title, author,-->
+<!--      isbn: document.getElementById('b-isbn').value.trim() || null,-->
+<!--      genre: document.getElementById('b-genre').value || null,-->
+<!--      description: document.getElementById('b-desc').value.trim() || null,-->
+<!--      publishedYear: parseInt(year),-->
+<!--      available: document.getElementById('b-available').value === 'true'-->
+<!--    });-->
+<!--    toast('Book added!');-->
+<!--    clearBookForm();-->
+<!--    loadBooks();-->
+<!--  } catch (e) { toast('Failed to add book', false); }-->
+<!--}-->
+
+<!--async function deleteBook(id) {-->
+<!--  if (!confirm(`Delete book #${id}?`)) return;-->
+<!--  try {-->
+<!--    await api('DELETE', '/api/books/' + id);-->
+<!--    toast('Book deleted');-->
+<!--    loadBooks();-->
+<!--  } catch { toast('Failed to delete', false); }-->
+<!--}-->
+
+<!--async function toggleAvailable(id, current) {-->
+<!--  const book = allBooks.find(b => b.id === id);-->
+<!--  if (!book) return;-->
+<!--  try {-->
+<!--    await api('PUT', '/api/books/' + id, { ...book, available: !current });-->
+<!--    toast('Availability updated');-->
+<!--    loadBooks();-->
+<!--  } catch { toast('Failed to update', false); }-->
+<!--}-->
+
+<!--function clearBookForm() {-->
+<!--  ['b-title','b-author','b-isbn','b-year','b-desc'].forEach(id => document.getElementById(id).value = '');-->
+<!--  document.getElementById('b-genre').value = '';-->
+<!--  document.getElementById('b-available').value = 'true';-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45; REVIEWS -&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--async function loadAllReviews() {-->
+<!--  try {-->
+<!--    const reviews = await api('GET', '/api/reviews');-->
+<!--    renderReviews(reviews);-->
+<!--  } catch { toast('Failed to load reviews', false); }-->
+<!--}-->
+
+<!--async function loadReviewsByBook() {-->
+<!--  const bookId = document.getElementById('r-search-bookid').value;-->
+<!--  if (!bookId) { toast('Enter a Book ID', false); return; }-->
+<!--  try {-->
+<!--    const reviews = await api('GET', '/api/reviews/book/' + bookId);-->
+<!--    renderReviews(reviews);-->
+<!--  } catch { toast('Failed to load reviews', false); }-->
+<!--}-->
+
+<!--function renderReviews(reviews) {-->
+<!--  const tbody = document.getElementById('reviews-table');-->
+<!--  tbody.innerHTML = '';-->
+<!--  if (!reviews.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">No reviews found</td></tr>'; return; }-->
+<!--  reviews.forEach(r => {-->
+<!--    const tr = document.createElement('tr');-->
+<!--    tr.innerHTML = `-->
+<!--      <td style="font-size:0.78rem;color:#aaa">${r.id.substring(0,8)}…</td>-->
+<!--      <td><span class="badge badge-blue">${r.bookId}</span></td>-->
+<!--      <td>${r.reviewerName}</td>-->
+<!--      <td><span class="stars">${stars(r.rating)}</span></td>-->
+<!--      <td>${r.comment}</td>-->
+<!--      <td><button class="btn btn-danger btn-sm" onclick="deleteReview('${r.id}')">Delete</button></td>`;-->
+<!--    tbody.appendChild(tr);-->
+<!--  });-->
+<!--}-->
+
+<!--async function createReview() {-->
+<!--  const bookId = document.getElementById('r-bookid').value;-->
+<!--  const name = document.getElementById('r-name').value.trim();-->
+<!--  const comment = document.getElementById('r-comment').value.trim();-->
+<!--  if (!bookId || !name || !comment) { toast('All fields required', false); return; }-->
+<!--  try {-->
+<!--    await api('POST', '/api/reviews', {-->
+<!--      bookId: parseInt(bookId),-->
+<!--      reviewerName: name,-->
+<!--      rating: parseInt(document.getElementById('r-rating').value),-->
+<!--      comment-->
+<!--    });-->
+<!--    toast('Review submitted!');-->
+<!--    clearReviewForm();-->
+<!--    loadAllReviews();-->
+<!--  } catch { toast('Failed to submit review', false); }-->
+<!--}-->
+
+<!--async function deleteReview(id) {-->
+<!--  if (!confirm('Delete this review?')) return;-->
+<!--  try {-->
+<!--    await api('DELETE', '/api/reviews/' + id);-->
+<!--    toast('Review deleted');-->
+<!--    loadAllReviews();-->
+<!--  } catch { toast('Failed to delete', false); }-->
+<!--}-->
+
+<!--function clearReviewForm() {-->
+<!--  ['r-bookid','r-name','r-comment'].forEach(id => document.getElementById(id).value = '');-->
+<!--  document.getElementById('r-rating').value = '5';-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45; FILES -&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--async function loadAllFiles() {-->
+<!--  try {-->
+<!--    const files = await api('GET', '/api/files');-->
+<!--    renderFiles(files);-->
+<!--  } catch { toast('Failed to load files', false); }-->
+<!--}-->
+
+<!--async function loadFilesByBook() {-->
+<!--  const bookId = document.getElementById('f-search-bookid').value;-->
+<!--  if (!bookId) { loadAllFiles(); return; }-->
+<!--  try {-->
+<!--    const files = await api('GET', '/api/files/book/' + bookId);-->
+<!--    renderFiles(files);-->
+<!--  } catch { toast('Failed to load files', false); }-->
+<!--}-->
+
+<!--function renderFiles(files) {-->
+<!--  const tbody = document.getElementById('files-table');-->
+<!--  tbody.innerHTML = '';-->
+<!--  if (!files.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">No files uploaded yet</td></tr>'; return; }-->
+<!--  files.forEach(f => {-->
+<!--    const tr = document.createElement('tr');-->
+<!--    tr.innerHTML = `-->
+<!--      <td>${f.id}</td>-->
+<!--      <td><span class="badge badge-blue">${f.bookId}</span></td>-->
+<!--      <td>${f.originalFileName}</td>-->
+<!--      <td>${formatSize(f.fileSize)}</td>-->
+<!--      <td>${f.publicUrl ? `<a href="${f.publicUrl}" target="_blank"><img src="${f.publicUrl}" style="max-width:60px;max-height:60px;border-radius:6px;object-fit:cover;border:1px solid #eee"/></a>` : '—'}</td>-->
+<!--      <td><button class="btn btn-danger btn-sm" onclick="deleteFile(${f.id})">Delete</button></td>`;-->
+<!--    tbody.appendChild(tr);-->
+<!--  });-->
+<!--}-->
+
+<!--async function uploadFile() {-->
+<!--  const bookId = document.getElementById('f-bookid').value;-->
+<!--  const fileInput = document.getElementById('f-file');-->
+<!--  if (!bookId || !fileInput.files.length) { toast('Book ID and file required', false); return; }-->
+<!--  const formData = new FormData();-->
+<!--  formData.append('file', fileInput.files[0]);-->
+<!--  try {-->
+<!--    await api('POST', '/api/files/upload/' + bookId, formData, true);-->
+<!--    toast('File uploaded to GCS!');-->
+<!--    fileInput.value = '';-->
+<!--    document.getElementById('f-bookid').value = '';-->
+<!--    loadAllFiles();-->
+<!--  } catch { toast('Upload failed', false); }-->
+<!--}-->
+
+<!--async function deleteFile(id) {-->
+<!--  if (!confirm('Delete this file from GCS?')) return;-->
+<!--  try {-->
+<!--    await api('DELETE', '/api/files/' + id);-->
+<!--    toast('File deleted from GCS');-->
+<!--    loadAllFiles();-->
+<!--  } catch { toast('Failed to delete', false); }-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45; INIT &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--loadDashboard();-->
+<!--</script>-->
+<script>
+  // ============================================================
+  // CONFIG — update GATEWAY_URL to your deployed GCP gateway IP
+  // ============================================================
+  const GATEWAY_URL = 'http://localhost:8080';
+  const API_URL = 'http://localhost:8080';
+  const BOOK_URL = 'http://localhost:8081';
+  const REVIEW_URL = 'http://localhost:8082';
+  const FILE_URL = 'http://localhost:8083';
+
+  document.getElementById('gateway-url').textContent = 'Gateway: ' + GATEWAY_URL;
+
+  // ---- helpers -----------------------------------------------
+  async function api(method, path, body = null, isForm = false, baseURL = GATEWAY_URL) {
+    const opts = { method, headers: {} };
+    if (body && !isForm) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    if (body && isForm)  { opts.body = body; }
+    const res = await fetch(baseURL + path, opts);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  function toast(msg, ok = true) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + (ok ? 'ok' : 'err');
+    setTimeout(() => t.className = '', 2800);
+  }
+
+  function stars(n) {
+    return '★'.repeat(n) + '☆'.repeat(5 - n);
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  // ---- nav ---------------------------------------------------
+  function showTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    event.target.classList.add('active');
+    if (tab === 'dashboard') loadDashboard();
+    if (tab === 'books')     loadBooks();
+    if (tab === 'reviews')   loadAllReviews();
+    if (tab === 'files')     loadAllFiles();
+  }
+
+  // ---- DASHBOARD ---------------------------------------------
+  let allBooksCache = [];
+
+  async function loadDashboard() {
+    const services = [
+      { name: 'Book Service',   path: '/api/books/health', url: BOOK_URL },
+      { name: 'Review Service', path: '/api/reviews/health', url: REVIEW_URL },
+      { name: 'File Service',   path: '/api/files/health', url: FILE_URL },
+    ];
+    const tbody = document.getElementById('health-table');
+    tbody.innerHTML = '';
+    for (const s of services) {
+      const tr = document.createElement('tr');
+      try {
+        await fetch(s.url + s.path);
+        tr.innerHTML = `<td>${s.name}</td><td><code>${s.url}${s.path}</code></td><td><span class="badge badge-green">UP</span></td>`;
+      } catch {
+        tr.innerHTML = `<td>${s.name}</td><td><code>${s.url}${s.path}</code></td><td><span class="badge badge-red">DOWN</span></td>`;
+      }
+      tbody.appendChild(tr);
+    }
+
+    try {
+      const books = await api('GET', '/api/books', null, false, BOOK_URL);
+      allBooksCache = books;
+      document.getElementById('stat-books').textContent = books.length;
+      const tbody2 = document.getElementById('recent-books');
+      tbody2.innerHTML = '';
+      books.slice(-5).reverse().forEach(b => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${b.id}</td><td>${b.title}</td><td>${b.author}</td>
+        <td>${b.genre || '—'}</td>
+        <td><span class="badge ${b.available ? 'badge-green' : 'badge-red'}">${b.available ? 'Yes' : 'No'}</span></td>`;
+        tbody2.appendChild(tr);
+      });
+    } catch { document.getElementById('stat-books').textContent = 'err'; }
+
+    try {
+      const reviews = await api('GET', '/api/reviews', null, false, REVIEW_URL);
+      document.getElementById('stat-reviews').textContent = reviews.length;
+    } catch { document.getElementById('stat-reviews').textContent = 'err'; }
+
+    try {
+      const files = await api('GET', '/api/files', null, false, FILE_URL);
+      document.getElementById('stat-files').textContent = files.length;
+    } catch { document.getElementById('stat-files').textContent = 'err'; }
+  }
+
+  // ---- BOOKS -------------------------------------------------
+  let allBooks = [];
+
+  async function loadBooks() {
+    try {
+      allBooks = await api('GET', '/api/books', null, false, BOOK_URL);
+      renderBooks(allBooks);
+    } catch (e) { toast('Failed to load books', false); }
+  }
+
+  function renderBooks(books) {
+    const tbody = document.getElementById('books-table');
+    tbody.innerHTML = '';
+    if (!books.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">No books found</td></tr>'; return; }
+    books.forEach(b => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+      <td>${b.id}</td>
+      <td><strong>${b.title}</strong></td>
+      <td>${b.author}</td>
+      <td>${b.genre ? `<span class="badge badge-blue">${b.genre}</span>` : '—'}</td>
+      <td>${b.publishedYear}</td>
+      <td><span class="badge ${b.available ? 'badge-green' : 'badge-red'}">${b.available ? 'Yes' : 'No'}</span></td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id})">Delete</button>
+        <button class="btn btn-sm" style="background:#e0e7ff;color:#3730a3" onclick="toggleAvailable(${b.id}, ${b.available})">Toggle</button>
+      </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function filterBooks() {
+    const q = document.getElementById('search-books').value.toLowerCase();
+    const filtered = allBooks.filter(b =>
+            b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
+    );
+    renderBooks(filtered);
+  }
+
+  async function createBook() {
+    const title = document.getElementById('b-title').value.trim();
+    const author = document.getElementById('b-author').value.trim();
+    const year = document.getElementById('b-year').value.trim();
+    if (!title || !author || !year) { toast('Title, Author, Year are required', false); return; }
+    try {
+      await api('POST', '/api/books', {
+        title, author,
+        isbn: document.getElementById('b-isbn').value.trim() || null,
+        genre: document.getElementById('b-genre').value || null,
+        description: document.getElementById('b-desc').value.trim() || null,
+        publishedYear: parseInt(year),
+        available: document.getElementById('b-available').value === 'true'
+      }, false, BOOK_URL);
+      toast('Book added!');
+      clearBookForm();
+      loadBooks();
+    } catch (e) { toast('Failed to add book', false); }
+  }
+
+  async function deleteBook(id) {
+    if (!confirm(`Delete book #${id}?`)) return;
+    try {
+      await api('DELETE', '/api/books/' + id, null, false, BOOK_URL);
+      toast('Book deleted');
+      loadBooks();
+    } catch { toast('Failed to delete', false); }
+  }
+
+  async function toggleAvailable(id, current) {
+    const book = allBooks.find(b => b.id === id);
+    if (!book) return;
+    try {
+      await api('PUT', '/api/books/' + id, { ...book, available: !current }, false, BOOK_URL);
+      toast('Availability updated');
+      loadBooks();
+    } catch { toast('Failed to update', false); }
+  }
+
+  function clearBookForm() {
+    ['b-title','b-author','b-isbn','b-year','b-desc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('b-genre').value = '';
+    document.getElementById('b-available').value = 'true';
+  }
+
+  // ---- REVIEWS -----------------------------------------------
+  async function loadAllReviews() {
+    try {
+      const reviews = await api('GET', '/api/reviews', null, false, REVIEW_URL);
+      renderReviews(reviews);
+    } catch (e) { console.error(e); toast('Failed to load reviews', false); }
+  }
+
+  async function loadReviewsByBook() {
+    const bookId = document.getElementById('r-search-bookid').value;
+    if (!bookId) { toast('Enter a Book ID', false); return; }
+    try {
+      const reviews = await api('GET', `/api/reviews/book/${bookId}`, null, false, REVIEW_URL);
+      renderReviews(reviews);
+    } catch (e) { console.error(e); toast('Failed to load reviews', false); }
+  }
+
+  function renderReviews(reviews) {
+    const tbody = document.getElementById('reviews-table');
+    tbody.innerHTML = '';
+    if (!reviews.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">No reviews found</td></tr>';
+      return;
+    }
+    reviews.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+      <td style="font-size:0.78rem;color:#aaa">${r.id.substring(0,8)}…</td>
+      <td><span class="badge badge-blue">${r.bookId}</span></td>
+      <td>${r.reviewerName}</td>
+      <td><span class="stars">${stars(r.rating)}</span></td>
+      <td>${r.comment}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteReview('${r.id}')">Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function createReview() {
+    const bookId = document.getElementById('r-bookid').value;
+    const name = document.getElementById('r-name').value.trim();
+    const comment = document.getElementById('r-comment').value.trim();
+    const rating = parseInt(document.getElementById('r-rating').value);
+
+    if (!bookId || !name || !comment) { toast('All fields required', false); return; }
+
+    try {
+      await api('POST', '/api/reviews', {
+        bookId: parseInt(bookId),
+        reviewerName: name,
+        rating,
+        comment
+      }, false, REVIEW_URL);
+      toast('Review submitted!');
+      clearReviewForm();
+      loadAllReviews();
+    } catch (e) { console.error(e); toast('Failed to submit review', false); }
+  }
+
+  async function deleteReview(id) {
+    if (!confirm('Delete this review?')) return;
+    try {
+      await api('DELETE', `/api/reviews/${id}`, null, false, REVIEW_URL);
+      toast('Review deleted');
+      loadAllReviews();
+    } catch (e) { console.error(e); toast('Failed to delete', false); }
+  }
+
+  function clearReviewForm() {
+    ['r-bookid','r-name','r-comment'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('r-rating').value = '5';
+  }
+
+  // ---- FILES -------------------------------------------------
+  async function loadAllFiles() {
+    try {
+      const files = await api('GET', '/api/files', null, false, FILE_URL);
+      renderFiles(files);
+    } catch { toast('Failed to load files', false); }
+  }
+
+  async function loadFilesByBook() {
+    const bookId = document.getElementById('f-search-bookid').value;
+    if (!bookId) { loadAllFiles(); return; }
+    try {
+      const files = await api('GET', `/api/files/book/${bookId}`, null, false, FILE_URL);
+      renderFiles(files);
+    } catch { toast('Failed to load files', false); }
+  }
+
+  function renderFiles(files) {
+    const tbody = document.getElementById('files-table');
+    tbody.innerHTML = '';
+    if (!files.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">No files uploaded yet</td></tr>'; return; }
+    files.forEach(f => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+      <td>${f.id}</td>
+      <td><span class="badge badge-blue">${f.bookId}</span></td>
+      <td>${f.originalFileName}</td>
+      <td>${formatSize(f.fileSize)}</td>
+      <td>${f.publicUrl ? `<a href="${f.publicUrl}" target="_blank"><img src="${f.publicUrl}" style="max-width:60px;max-height:60px;border-radius:6px;object-fit:cover;border:1px solid #eee"/></a>` : '—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteFile(${f.id})">Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function uploadFile() {
+    const bookId = document.getElementById('f-bookid').value;
+    const fileInput = document.getElementById('f-file');
+    if (!bookId || !fileInput.files.length) { toast('Book ID and file required', false); return; }
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    try {
+      await api('POST', `/api/files/upload/${bookId}`, formData, true, FILE_URL);
+      toast('File uploaded to GCS!');
+      fileInput.value = '';
+      document.getElementById('f-bookid').value = '';
+      loadAllFiles();
+    } catch { toast('Upload failed', false); }
+  }
+
+  async function deleteFile(id) {
+    if (!confirm('Delete this file from GCS?')) return;
+    try {
+      await api('DELETE', `/api/files/${id}`, null, false, FILE_URL);
+      toast('File deleted from GCS');
+      loadAllFiles();
+    } catch { toast('Failed to delete', false); }
+  }
+
+  // ---- INIT --------------------------------------------------
+  loadDashboard();
+</script>
+</body>
+</html>
